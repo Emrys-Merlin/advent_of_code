@@ -1,4 +1,3 @@
-from functools import partial
 import argparse
 import importlib.metadata
 import inspect
@@ -7,6 +6,7 @@ import platform
 import sys
 import tomllib
 from collections.abc import Callable, Mapping
+from functools import partial
 from math import sqrt
 from pathlib import Path
 from time import get_clock_info, perf_counter_ns
@@ -245,7 +245,7 @@ def _sysinfo() -> str:
 def _best_effort(info: Callable[[], str]) -> str:
     try:
         return info() or "unknown"
-    except Exception:
+    except Exception:  # noqa: BLE001
         return "unknown"
 
 
