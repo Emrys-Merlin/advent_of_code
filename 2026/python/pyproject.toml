@@ -8,7 +8,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "ty"]
+dev = ["pytest", "ruff", "ty", "ipdb"]
 
 [project.scripts]
 aoc2026 = "aoc2026:cli"

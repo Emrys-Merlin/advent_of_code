@@ -5,20 +5,19 @@ import os
 import platform
 import sys
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from math import sqrt
 from pathlib import Path
 from time import get_clock_info, perf_counter_ns
 from types import MappingProxyType
-from typing import Callable, Literal, Protocol, cast
+from typing import Literal, Protocol, cast
 
 
 class Solver(Protocol):
     def __call__(
         self,
         content: str,
-    ) -> str:
-        ...
+    ) -> str: ...
 
 
 _solver_registry: dict[tuple[int, int], Solver] = {}
