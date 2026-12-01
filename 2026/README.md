@@ -19,4 +19,4 @@ The python icon is licensed under the GPL and can be found [here](https://en.m.w
 - [`inputs`](./inputs) the same for the inputs, but without the counter, i.e., `day{day:02d}.txt`.
 - The other directories are named after a programming language and contain the solutions to AoC in that programming language. This year, there is at least a [`python`](./python) directory. The READMEs in each directory tell you how to run the solutions.
 
-[python]: https://upload.wikimedia.org/wikipedia/commons/c/c3/Python-logo-notext.svg
+[python]: ../assets/Python-logo-notext.svg
