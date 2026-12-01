@@ -55,11 +55,40 @@ def solution2(day: int) -> RegistryDecorator:
 
 def cli() -> None:
     parser = argparse.ArgumentParser()
-    _ = parser.add_argument("day", type=int, nargs="?", default=None)
-    _ = parser.add_argument("task", type=int, nargs="?", default=None, choices=[1, 2])
-    _ = parser.add_argument("--example", "-e", type=int, default=0)
-    _ = parser.add_argument("--time", "-t", action="store_true")
-    _ = parser.add_argument("--hide", "-H", action="store_true")
+    _ = parser.add_argument(
+        "day",
+        type=int,
+        nargs="?",
+        default=None,
+        help="If specified, run the solution(s) for that day. Otherwise, run all days.",
+    )
+    _ = parser.add_argument(
+        "task",
+        type=int,
+        nargs="?",
+        default=None,
+        choices=[1, 2],
+        help="If specified, run solution for task 1 or 2. Otherwise, run both.",
+    )
+    _ = parser.add_argument(
+        "--example",
+        "-e",
+        type=int,
+        default=0,
+        help="If positive, apply the solution to the example input with the associated ID.",
+    )
+    _ = parser.add_argument(
+        "--time",
+        "-t",
+        action="store_true",
+        help="Time the solution. Runs the solution multiple times until the total runtime reaches 1s. Produces mean and STD.",
+    )
+    _ = parser.add_argument(
+        "--hide",
+        "-H",
+        action="store_true",
+        help="Hide the result output. Ignored unless --time is passed.",
+    )
 
     args = parser.parse_args()
 
