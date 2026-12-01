@@ -1,3 +1,4 @@
+from functools import partial
 import argparse
 import importlib.metadata
 import inspect
@@ -17,7 +18,8 @@ class Solver(Protocol):
     def __call__(
         self,
         content: str,
-    ) -> str: ...
+    ) -> str:
+        ...
 
 
 _solver_registry: dict[tuple[int, int], Solver] = {}
@@ -57,6 +59,7 @@ def cli() -> None:
     _ = parser.add_argument("task", type=int, nargs="?", default=None, choices=[1, 2])
     _ = parser.add_argument("--example", "-e", type=int, default=0)
     _ = parser.add_argument("--time", "-t", action="store_true")
+    _ = parser.add_argument("--hide", "-H", action="store_true")
 
     args = parser.parse_args()
 
@@ -64,20 +67,17 @@ def cli() -> None:
     task = cast(int | None, args.task)
     example = cast(int, args.example)
     time = cast(bool, args.time)
+    hide = cast(bool, args.hide)
 
     if time:
-        runner = _time_solution
+        runner = partial(_time_solution, hide=hide)
         print(_sysinfo())
-        print(_row("Day", "Task", "Mean ± STD", "Result"))
+        print(_row("Day", "Task", "Mean ± STD", "" if hide else "Result"))
     else:
         runner = _run_solution
         print(_row("Day", "Task", None, "Result"))
 
-    days = (
-        [day]
-        if isinstance(day, int)
-        else sorted({d for d, _ in _solver_registry.keys()})
-    )
+    days = [day] if isinstance(day, int) else sorted({d for d, _ in _solver_registry})
     tasks = [task] if isinstance(task, int) else [1, 2]
 
     for day in days:
@@ -147,6 +147,7 @@ def _time_solution(
     content: str,
     day: int,
     task: int,
+    hide: bool,
 ) -> str:
     if solver is None:
         return _row(f"{day:02d}", str(task), "", "No solver registered.")
@@ -174,7 +175,7 @@ def _time_solution(
     )
 
     duration = _format_duration(mean, std)
-    return _row(f"{day:02d}", str(task), duration, str(result))
+    return _row(f"{day:02d}", str(task), duration, "" if hide else result)
 
 
 def _row(day: str, task: str, time: str | None, result: str) -> str:
