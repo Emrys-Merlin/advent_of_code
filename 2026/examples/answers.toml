@@ -1,6 +1,6 @@
 [day01]
-task1 = { 1 = "bla" }
-task2 = { 1 = "test example\n" }
+task1 = { 1 = "186276" }
+task2 = { 1 = "193050" }
 
 [day02]
 # task1 = { 1 = "" }
