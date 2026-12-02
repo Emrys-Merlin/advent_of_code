@@ -35,3 +35,10 @@ default = { features = ["dev"], solve-group = "default" }
 test = "pytest"
 lint = "ruff check"
 typecheck = "ty check"
+
+[tool.pixi.tasks.profile]
+args = [
+    {"arg" = "day", "default" = ""},
+    {"arg" = "task", "default" = "", "choices" = ["1", "2", ""]}
+]
+cmd = "python -m profiling.sampling run -r 10khz --heatmap -o profile/day{{ '%02d'|format(day|int) if day else 'all' }}_task{{ task if task else 'all' }}_$(date +%Y-%m-%dT%H:%M:%S) .pixi/envs/default/bin/aoc2026 {{ day }} {{ task }} -tH"
