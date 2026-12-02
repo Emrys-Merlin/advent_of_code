@@ -1,6 +1,5 @@
 """AoC 2026, day 2."""
 
-from collections import Counter
 from functools import cache
 
 from aoc_lib.registry import solution1, solution2
@@ -29,10 +28,12 @@ def task1(content: str) -> str:
 
 @solution2(2)
 def task2(content: str) -> str:
-    counts = Counter(content.strip())
+    content = content.strip()
+    n_steps = len(content)
+    existing_colors = set(content)
     return str(
         next_color_total_distance(
-            "".join(color for color in FURTHEST_DISTANCE if color in counts)
+            "".join(color for color in FURTHEST_DISTANCE if color in existing_colors)
         )
-        + (sum(counts.values()) - len(counts)) * len(ORDER)
+        + (n_steps - len(existing_colors)) * len(ORDER)
     )
