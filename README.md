@@ -12,5 +12,6 @@ Early on, I only used Python, but in later years, I tried out other programming 
 | [2023](./2023) | Python, some in Go |
 | [2024](./2024) | Rust, except for a single Python solution |
 | [2025](./2025) | Haskell |
+| [2026](./2026) | Python |
 
 Each directory contains its own (maybe short) README with further instructions, how to set up the environment.
