@@ -46,10 +46,15 @@ def task2(content: str) -> str:
     for i, p in enumerate(grid_list[:-1]):
         p_col = p[1]
         for q in grid_list[i + 1 :]:
+            # This check avoids double counting squares.
+            # Implicitly, we also skip q.col < p.col, due to the sorting of the grid.
+            # So, we only consider edges that rise from left to right or are horizontal.
             if q[1] <= p_col:
                 continue
 
             # Rotate the difference vector clockwise
+            # This ensures that delta always points to the "lower right"
+            # (also avoiding double counting)
             delta_row = q[1] - p[1]
             delta_col = p[0] - q[0]
 
