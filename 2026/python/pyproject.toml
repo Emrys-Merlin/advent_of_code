@@ -22,6 +22,9 @@ channels = ["https://prefix.dev/conda-forge"]
 platforms = ["linux-64", "osx-arm64"]
 preview = ["pixi-build"]
 
+[tool.pixi.workspace.build-variants]
+python = ["3.15.* *_cp315", "3.15.* *_cp315t"]
+
 [tool.pixi.dependencies]
 aoc-lib = { path = "../../aoc_lib" }
 
@@ -30,6 +33,7 @@ aoc2026 = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = { features = ["dev"], solve-group = "default" }
+freethreading = { features = ["dev", "freethreading"], solve-group = "freethreading"}
 
 [tool.pixi.tasks]
 test = "pytest"
@@ -42,3 +46,6 @@ args = [
     {"arg" = "task", "default" = "", "choices" = ["1", "2", ""]}
 ]
 cmd = "python -m profiling.sampling run -r 10khz --heatmap -o profile/day{{ '%02d'|format(day|int) if day else 'all' }}_task{{ task if task else 'all' }}_$(date +%Y-%m-%dT%H:%M:%S) .pixi/envs/default/bin/aoc2026 {{ day }} {{ task }} -tH"
+
+[tool.pixi.feature.freethreading.dependencies]
+python-freethreading = "*"

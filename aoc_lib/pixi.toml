@@ -54,7 +54,7 @@ backend = { name = "pixi-build-python", version = "*" }
 
 [package.host-dependencies]
 maturin = ">=1.4,<2"
-python = ">=3.13"
+python = "*"
 
 [package.run-dependencies]
 python = ">=3.13"
