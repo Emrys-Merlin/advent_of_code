@@ -1,18 +1,15 @@
 [[language]]
 name = "python"
-language-servers = ["basedpyright", "ruff"]
+language-servers = ["ty", "ruff"]
 auto-format = true
 formatter = { command = "ruff", args = ["format", "-"]}
 
-[language-server.basedpyright]
+[language-server.ty]
 command = "pixi"
-args = [
-  "run",
-  "-e",
-  "dev",
-  "basedpyright-langserver",
-  "--stdio",
-]
+args = ["run", "-e", "dev", "ty", "server"]
+
+[language-server.ty.config]
+experimental.useUv = "scripts"
 
 [language-server.ruff]
 command = "pixi"
@@ -23,9 +20,6 @@ args = [
   "ruff",
   "server",
 ]
-
-[language-server.basedpyright.config]
-basedpyright.analysis.diagnosticMode = "openFilesOnly"
 
 [[language]]
 name = "rust"
