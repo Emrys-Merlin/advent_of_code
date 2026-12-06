@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 
 from aoc_lib.registry import solution1, solution2
 
-Graph = Mapping[str, list[str]]
+Graph = Mapping[str, set[str]]
 NEW_COORDS = [
     (47, 30),
     (29, 59),
@@ -15,14 +15,14 @@ NODES = ["1", "2", "3", "2026"]
 
 
 def parse_graph(content: str) -> Graph:
-    graph: Graph = defaultdict(list)
+    graph: Graph = defaultdict(set)
 
     for line in content.split():
         parent, children = line.split("-")
 
         for child in children.split(","):
-            graph[parent].append(child)
-            graph[child].append(parent)
+            graph[parent].add(child)
+            graph[child].add(parent)
 
     return graph
 
@@ -79,15 +79,12 @@ def build_grid(graph: Graph) -> list[list[str]]:
 def find_coords(
     nodes: Sequence[str], grid: Sequence[Sequence[str]]
 ) -> list[tuple[int, int]]:
+    node_map = {node: i for i, node in enumerate(nodes)}
     coords = [(-1, -1)] * len(nodes)
     for r, row in enumerate(grid):
         for c, current in enumerate(row):
-            try:
-                i = nodes.index(current)
-            except ValueError:
-                continue
-
-            coords[i] = (r, c)
+            if (i := node_map.get(current)) is not None:
+                coords[i] = (r, c)
 
     return coords
 
