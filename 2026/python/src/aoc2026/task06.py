@@ -1,11 +1,11 @@
 """AoC 2026, day 6."""
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import MutableMapping, Sequence
 
 from aoc_lib.registry import solution1, solution2
 
-Graph = Mapping[str, set[str]]
+Graph = MutableMapping[str, set[str]]
 NEW_COORDS = [
     (47, 30),
     (29, 59),
