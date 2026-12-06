@@ -1,5 +1,5 @@
 import pytest
-from aoc_lib.registry import solvers, load_answers, load_content
+from aoc_lib.registry import load_answers, load_content, load_patch, solvers
 
 import aoc2026  # noqa: F401, needed for side effects
 
@@ -20,6 +20,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
                     solver,
                     "",
                     "",
+                    {},
                     id=f"day{day:02d}-task{task}-ex01",
                     marks=pytest.mark.skip(
                         reason="expected value missing in answers.toml"
@@ -38,6 +39,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
                         solver,
                         "",
                         "",
+                        {},
                         id=f"day{day:02d}-task{task}-ex{example:02d}",
                         marks=pytest.mark.skip(
                             reason=f"Could not find example file {example} for day {day}"
@@ -51,8 +53,9 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
                     solver,
                     content,
                     solution,
+                    load_patch(day, example),
                     id=f"day{day:02d}-task{task}-ex{example:02d}",
                 )
             )
 
-    metafunc.parametrize("solver,content,solution", params)
+    metafunc.parametrize("solver,content,solution,overrides", params)

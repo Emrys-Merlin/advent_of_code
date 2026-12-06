@@ -5,13 +5,14 @@ import os
 import platform
 import sys
 import tomllib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Generator, Mapping
+from contextlib import contextmanager, nullcontext
 from functools import partial
 from math import sqrt
 from pathlib import Path
 from time import get_clock_info, perf_counter_ns
 from types import MappingProxyType
-from typing import Literal, Protocol, cast
+from typing import Literal, Protocol, TypedDict, cast
 
 
 class Solver(Protocol):
@@ -20,6 +21,15 @@ class Solver(Protocol):
         content: str,
     ) -> str:
         ...
+
+
+class DayAnswers(TypedDict, total=False):
+    """One ``[dayNN]`` table of answers.toml."""
+
+    task1: dict[str, str]
+    task2: dict[str, str]
+    # Example ID -> module globals to override while that example runs.
+    patch: dict[str, dict[str, object]]
 
 
 _solver_registry: dict[tuple[int, int], Solver] = {}
@@ -116,18 +126,66 @@ def cli() -> None:
             print(_row(f"{day:02d}", "", "" if time else None, str(e)))
             continue
 
+        overrides = load_patch(day, example)
         for task in tasks:
             solver = _solver_registry.get((day, task))
-            line = runner(solver, content, day, task)
+            with patched(solver, overrides) if solver and overrides else nullcontext():
+                line = runner(solver, content, day, task)
+            if solver and overrides:
+                line += f"  (patched: {', '.join(overrides)})"
             print(line)
 
 
-def load_answers() -> dict[str, dict[Literal["task1", "task2"], dict[str, str]]]:
+def load_answers() -> dict[str, DayAnswers]:
     if _base_path is None:
         raise FileNotFoundError("Base path not set.")
 
     fn = _base_path / "examples" / ANSWERS_FN
-    return tomllib.loads(fn.read_text())
+    return cast(dict[str, DayAnswers], tomllib.loads(fn.read_text()))
+
+
+def load_patch(day: int, example: int) -> dict[str, object]:
+    """Module-global overrides for an example, from ``[dayNN.patch.<example>]``.
+
+    Returns ``{}`` for the real input (``example == 0``) or when nothing is set.
+    """
+    if example == 0:
+        return {}
+    try:
+        answers = load_answers()
+    except FileNotFoundError:
+        return {}
+    return answers.get(f"day{day:02d}", {}).get("patch", {}).get(str(example), {})
+
+
+@contextmanager
+def patched(solver: Solver, overrides: Mapping[str, object]) -> Generator[None]:
+    """Temporarily replace globals of the module the solver is defined in.
+
+    Only globals read at call time are affected; values derived at import time
+    or bound as default arguments keep their original value.
+    """
+    module = sys.modules[solver.__module__]
+    if missing := [name for name in overrides if not hasattr(module, name)]:
+        raise AttributeError(f"{module.__name__} has no global {', '.join(missing)}")
+
+    saved = {name: getattr(module, name) for name in overrides}
+    try:
+        for name, value in overrides.items():
+            setattr(module, name, _like(value, saved[name]))
+        yield
+    finally:
+        for name, value in saved.items():
+            setattr(module, name, value)
+
+
+def _like(value: object, template: object) -> object:
+    """Shape a TOML value after the original: TOML has no tuples, only lists."""
+    if isinstance(value, list) and isinstance(template, (list, tuple)):
+        inner: object = template[0] if template else None
+        items = [_like(v, inner) for v in value]
+        return tuple(items) if isinstance(template, tuple) else items
+    return value
 
 
 def load_content(
@@ -252,7 +310,7 @@ def _best_effort(info: Callable[[], str]) -> str:
 def _python_info() -> str:
     gil = "GIL enabled" if sys._is_gil_enabled() else "GIL disabled"  # pyright: ignore[reportPrivateUsage]
     jit = getattr(sys, "_jit", None)  # 3.14+
-    jit_state = "JIT on" if jit is not None and jit.is_enabled() else "JIT off"  # pyright: ignore[reportAny]
+    jit_state = "JIT on" if jit is not None and jit.is_enabled() else "JIT off"
     implementation = platform.python_implementation()
     return f"{platform.python_version()} ({implementation}, {gil}, {jit_state})"
 
