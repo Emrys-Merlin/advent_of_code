@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import NamedTuple, Protocol
 
+import numpy as np
 from aoc_lib.geometry.point import Point2D as Point
 from aoc_lib.registry import solution1, solution2
+from scipy.optimize import linprog
 
 Graph = Mapping[str, "Node"]
 ABSOLUTE = re.compile(r"(\w+) is at ([+-]?\d+),([+-]?\d+)")
@@ -69,12 +71,7 @@ def parse_graph(content: str) -> Graph:
     return graph
 
 
-class Operator(Hashable, Protocol):
-    def __call__(
-        self, input_nodes: list[str], graph: Mapping[str, ExtendedNode]
-    ) -> None: ...
-
-    def get_inputs(self, output_node: str) -> list[str]: ...
+class Operator(Hashable, Protocol): ...
 
 
 class Offset(NamedTuple):
@@ -82,84 +79,14 @@ class Offset(NamedTuple):
     child: str
     delta: Point
 
-    def __call__(
-        self, input_nodes: list[str], graph: Mapping[str, ExtendedNode]
-    ) -> None:
-        input_node = input_nodes[0]
-        match input_node:
-            case self.child:
-                output_node = self.parent
-                sign = -1
-            case self.parent:
-                output_node = self.child
-                sign = 1
-            case _:
-                raise RuntimeError("Not reached")
-
-        position = graph[input_node].position
-        if position is None:
-            raise RuntimeError("Not reached.")
-
-        graph[output_node].position = position + sign * self.delta
-
-    def get_inputs(self, output_node: str) -> list[str]:
-        if output_node == self.child:
-            return [self.parent]
-        elif output_node == self.parent:
-            return [self.child]
-        else:
-            raise RuntimeError("Not reached.")
-
 
 class Between(NamedTuple):
     parent1: str
     parent2: str
     child: str
 
-    def __call__(
-        self, input_nodes: list[str], graph: Mapping[str, ExtendedNode]
-    ) -> None:
-        node = {self.parent1, self.parent2, self.child}.difference(input_nodes).pop()
-        match node:
-            case self.child:
-                pos1 = graph[self.parent1].position
-                pos2 = graph[self.parent2].position
-                if pos1 is None or pos2 is None:
-                    raise RuntimeError("Not reached.")
-                graph[self.child].position = (pos1 + pos2) // 2
-            case self.parent1:
-                pos1 = graph[self.child].position
-                pos2 = graph[self.parent2].position
-                if pos1 is None or pos2 is None:
-                    raise RuntimeError("Not reached.")
-                graph[self.parent1].position = 2 * pos1 - pos2
-            case self.parent1:
-                pos1 = graph[self.child].position
-                pos2 = graph[self.parent1].position
-                if pos1 is None or pos2 is None:
-                    raise RuntimeError("Not reached.")
-                graph[self.parent2].position = 2 * pos1 - pos2
-
-    def get_inputs(self, output_node: str) -> list[str]:
-        match output_node:
-            case self.child:
-                return [self.parent1, self.parent2]
-            case self.parent1:
-                return [self.child, self.parent2]
-            case self.parent2:
-                return [self.child, self.parent1]
-            case _:
-                raise RuntimeError("Not reached.")
-
-
-@dataclass
-class ExtendedNode:
-    position: Point | None
-    ops: list[Operator]
-
 
 def get_connected_comp_graph(graph: Mapping[str, list[str]]) -> list[set[str]]:
-
     visited = set()
     components = []
     for node in graph:
@@ -218,50 +145,13 @@ def build_equivalent_points(content: str) -> dict[str, str]:
     return res
 
 
-def dfs(graph: Mapping[str, ExtendedNode], start: str) -> Point:
-    stack: list[tuple[Operator | None, list[str]]] = [(None, [start])]
-    visited_nodes = {start}
-    visited_ops = set()
-
-    while stack:
-        op, node_names = stack[-1]
-        no_positions = [name for name in node_names if graph[name].position is None]
-        not_visited = [name for name in no_positions if name not in visited_nodes]
-
-        # Pop the entry if either all op-input nodes have a position
-        # or any of the ones that don't have one have already been visited
-        if len(no_positions) == 0 or len(not_visited) > 0:
-            stack.pop()
-            # If all positions are available, perform computation
-            if len(no_positions) == 0 and op is not None:
-                op(node_names, graph)
-            continue
-
-        # Otherwise, try to compute missing positions
-        for name in not_visited:
-            visited_nodes.add(name)
-
-            for next_op in graph[name].ops:
-                if next_op in visited_ops:
-                    continue
-
-                visited_ops.add(next_op)
-                input_nodes = next_op.get_inputs(name)
-                stack.append((next_op, input_nodes))
-
-    position = graph[start].position
-    if position is None:
-        raise RuntimeError("Should not be reached.")
-
-    return position
-
-
 def parse_extended_graph(
     content: str,
-) -> tuple[dict[str, ExtendedNode], dict[str, str]]:
+) -> tuple[dict[str, Point | None], list[Operator], dict[str, str]]:
     equiv_point_map = build_equivalent_points(content)
 
-    graph = defaultdict(lambda: ExtendedNode(None, []))
+    nodes = {}
+    ops = []
     for line in content.splitlines():
         line = line.strip()
         if (match := ABSOLUTE.match(line)) is not None:
@@ -269,7 +159,7 @@ def parse_extended_graph(
             row = int(match.group(2))
             col = int(match.group(3))
             name = equiv_point_map.get(name, name)
-            graph[name].position = Point(row, col)
+            nodes[name] = Point(row, col)
         elif (match := RELATIVE.match(line)) is not None:
             name = str(match.group(1))
             row = int(match.group(2))
@@ -278,8 +168,9 @@ def parse_extended_graph(
             name = equiv_point_map.get(name, name)
             parent = equiv_point_map.get(parent, parent)
             op = Offset(parent, name, Point(row, col))
-            graph[name].ops.append(op)
-            graph[parent].ops.append(op)
+            ops.append(op)
+            nodes[name] = nodes.get(name)
+            nodes[parent] = nodes.get(parent)
         elif (match := BETWEEN.match(line)) is not None:
             name = str(match.group(1))
             parent1 = str(match.group(2))
@@ -288,52 +179,79 @@ def parse_extended_graph(
             parent1 = equiv_point_map.get(parent1, parent1)
             parent2 = equiv_point_map.get(parent2, parent2)
             op = Between(parent1, parent2, name)
-            graph[name].ops.append(op)
-            graph[parent1].ops.append(op)
-            graph[parent2].ops.append(op)
-
+            ops.append(op)
+            nodes[name] = nodes.get(name)
+            nodes[parent1] = nodes.get(parent1)
+            nodes[parent2] = nodes.get(parent2)
         else:
             raise RuntimeError(f"Not reached: {line}")
 
-    return graph, equiv_point_map
+    return nodes, ops, equiv_point_map
 
 
-def wave_fill(graph: Mapping[str, ExtendedNode]):
-    all_ops = set()
-    for node in graph.values():
-        all_ops.update(node.ops)
+def optimize(
+    nodes: Mapping[str, Point | None], ops: list[Operator], target: str
+) -> Point:
+    node_map = {node: i for i, node in enumerate(nodes)}
+    n = len(nodes)
 
-    ops = list(all_ops)
+    c = np.zeros(2 * n)
+    target_idx = node_map[target]
+    c[2 * target_idx : 2 * target_idx + 2] = 1
 
-    reduced = True
-    while reduced:
-        print(len(ops))
-        remaining_ops = []
+    aa_list = []
+    b_list = []
+    for op in ops:
+        rows = np.zeros((2, 2 * n))
+        if isinstance(op, Offset):
+            child_idx = node_map[op.child]
+            rows[0, 2 * child_idx] = 1
+            rows[1, 2 * child_idx + 1] = 1
+            parent_idx = node_map[op.parent]
+            rows[0, 2 * parent_idx] = -1
+            rows[1, 2 * parent_idx + 1] = -1
+            local_b = np.array(op.delta)
+        elif isinstance(op, Between):
+            child_idx = node_map[op.child]
+            rows[0, 2 * child_idx] = -2
+            rows[1, 2 * child_idx + 1] = -2
+            parent_idx = node_map[op.parent1]
+            rows[0, 2 * parent_idx] = 1
+            rows[1, 2 * parent_idx + 1] = 1
+            parent_idx = node_map[op.parent2]
+            rows[0, 2 * parent_idx] = 1
+            rows[1, 2 * parent_idx + 1] = 1
+            local_b = np.zeros(2)
+        else:
+            raise TypeError("Blubb.")
 
-        for op in ops:
-            if isinstance(op, Offset):
-                if graph[op.child].position is not None:
-                    op([op.child], graph)
-                    continue
-                if graph[op.parent].position is not None:
-                    op([op.parent], graph)
-                    continue
-            elif isinstance(op, Between):
-                input_nodes = [
-                    node
-                    for node in [op.parent1, op.parent2, op.child]
-                    if graph[node].position is not None
-                ]
-                if len(input_nodes) == 2:
-                    op(input_nodes, graph)
-                    continue
+        aa_list.append(rows)
+        b_list.append(local_b)
 
-            remaining_ops.append(op)
+    for node, point in nodes.items():
+        if point is None:
+            continue
 
-        reduced = len(remaining_ops) < len(ops)
-        ops = remaining_ops
+        rows = np.zeros((2, 2 * n))
+        idx = node_map[node]
+        rows[0, 2 * idx] = 1
+        rows[1, 2 * idx + 1] = 1
+        local_b = np.array(point)
+        aa_list.append(rows)
+        b_list.append(local_b)
 
-    # breakpoint()
+    aa = np.concat(aa_list)
+    b = np.concat(b_list)
+
+    res = linprog(c, A_eq=aa, b_eq=b)
+
+    if not res.success:
+        raise RuntimeError(":-(")
+
+    row = int(res.x[2 * target_idx])
+    col = int(res.x[2 * target_idx + 1])
+
+    return Point(row, col)
 
 
 @solution1(7)
@@ -345,11 +263,7 @@ def task1(content: str) -> str:
 
 @solution2(7)
 def task2(content: str) -> str:
-    graph, equiv_points = parse_extended_graph(content)
+    nodes, ops, equiv_points = parse_extended_graph(content)
     start = equiv_points["X"]
-    wave_fill(graph)
-    coord = graph[start].position
-    if coord is None:
-        raise RuntimeError(":-(")
-
+    coord = optimize(nodes, ops, start)
     return ",".join(str(c) for c in coord)
