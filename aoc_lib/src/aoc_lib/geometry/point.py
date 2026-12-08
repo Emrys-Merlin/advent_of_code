@@ -17,6 +17,15 @@ class Point2D(NamedTuple):
     def __abs__(self) -> int:
         return abs(self.row) + abs(self.col)
 
+    def __floordiv__(self, other: int) -> Self:
+        return Point2D(self.row // other, self.col // other)
+
+    def __mul__(self, other: int) -> Self:
+        return Point2D(self.row * other, self.col * other)
+
+    def __rmul__(self, other: int) -> Self:
+        return Point2D(self.row * other, self.col * other)
+
     def rotate_clockwise(self) -> Self:
         return Point2D(self.col, -self.row)
 
