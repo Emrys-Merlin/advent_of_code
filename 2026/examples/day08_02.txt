@@ -1,0 +1,3 @@
+Seed: abcde
+Password start: 9
+Password length: 1

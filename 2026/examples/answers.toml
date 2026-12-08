@@ -31,12 +31,12 @@ NEW_COORDS = [
 ]
 
 [day07]
-# task1 = { 1 = "" }
-# task2 = { 1 = "" }
+task1 = { 1 = "10185,13797" }
+# task2 = { 1 = "" } # None provided
 
 [day08]
-# task1 = { 1 = "" }
-# task2 = { 1 = "" }
+task1 = { 1 = "dceacbed" , 2 = "e"}
+task2 = { 1 = "edebcaac" }
 
 [day09]
 # task1 = { 1 = "" }
