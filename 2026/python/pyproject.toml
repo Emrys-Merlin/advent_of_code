@@ -5,7 +5,7 @@ description = "Python solutions for Advent of Code 2026"
 requires-python = "~=3.15.0"
 dependencies = [
     # aoc-lib is a local Rust extension built by pixi: see [tool.pixi.dependencies]
-    "scipy",
+    "scipy", # for day 07 task 2 only
 ]
 
 [dependency-groups]
@@ -28,6 +28,7 @@ python = ["3.15.* *_cp315", "3.15.* *_cp315t"]
 
 [tool.pixi.dependencies]
 aoc-lib = { path = "../../aoc_lib" }
+scipy = "*" # for day 07 task 2 only
 
 [tool.pixi.pypi-dependencies]
 aoc2026 = { path = ".", editable = true }
