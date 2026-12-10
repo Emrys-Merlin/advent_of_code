@@ -1,6 +1,6 @@
 """AoC 2026, day 9."""
 
-from itertools import combinations
+from dataclasses import dataclass
 
 from aoc_lib.registry import solution1, solution2
 
@@ -25,117 +25,114 @@ DELTA_TRACE_MAP = {
     frozenset([(-1, 0), (0, 1)]): "L",
     frozenset([(-1, 0), (0, -1)]): "J",
 }
+TRACE_DELTA_MAP = {trace: delta for delta, trace in DELTA_TRACE_MAP.items()}
+
+Point = tuple[int, int]
+
+
+def absolute_neighbors(
+    node: Point,
+    trace: str,
+) -> list[Point]:
+    return [
+        (node[0] + d_row, node[1] + d_col) for d_row, d_col in TRACE_DELTA_MAP[trace]
+    ]
+
+
+@dataclass
+class Node:
+    coord: Point
+    trace: str
+    neighbors: list[Point]
+
+    def update_trace(self) -> None:
+        if len(self.neighbors) != 2:
+            raise RuntimeError("Dont do that.")
+
+        self.trace = DELTA_TRACE_MAP[
+            frozenset(
+                [(i - self.coord[0], j - self.coord[1]) for i, j in self.neighbors]
+            )
+        ]
 
 
 class Grid:
-    grid: list[list[str]]
-    empty: list[tuple[int, int]]
+    empty: list[Point]
+    graph: dict[Point, Node]
     n_rows: int
     n_cols: int
 
     def __init__(self, content: str):
         empty = []
-        grid = []
         lines = content.split()
         n_rows = len(lines)
         n_cols = len(lines[0])
+        graph = {}
 
         for i, line in enumerate(lines):
-            row = []
             for j, c in enumerate(line):
-                row.append(c)
+                coord = (i, j)
                 if c == ".":
-                    empty.append((i, j))
+                    empty.append(coord)
+                    neighbors = []
+                    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                        ni, nj = i + di, j + dj
+                        if ni < 0 or ni >= n_rows or nj < 0 or nj >= n_cols:
+                            continue
+                        neighbors.append((ni, nj))
+                elif c == "#":
+                    neighbors = []
+                else:
+                    neighbors = absolute_neighbors(coord, c)
+                node = Node(
+                    coord,
+                    c,
+                    neighbors,
+                )
+                graph[coord] = node
 
-            grid.append(row)
+        for node in graph.values():
+            filtered_neighbors = [
+                neighbor
+                for neighbor in node.neighbors
+                if node.coord in graph[neighbor].neighbors
+            ]
+            node.neighbors = filtered_neighbors
 
-        self.grid = grid
         self.empty = empty
         self.n_rows = n_rows
         self.n_cols = n_cols
+        self.graph = graph
 
     def print_time(self) -> int:
         return sum(
-            PRINT_TIME[c] * (1 + i * ROW_FACTOR + j * COL_FACTOR)
-            for i, row in enumerate(self.grid, 0)
-            for j, c in enumerate(row, 0)
+            PRINT_TIME[node.trace] * (1 + i * ROW_FACTOR + j * COL_FACTOR)
+            for (i, j), node in self.graph.items()
         )
-
-    def print_time_grid(self) -> list[list[int]]:
-        return [
-            [
-                PRINT_TIME[c] * (1 + i * ROW_FACTOR + j * COL_FACTOR)
-                for j, c in enumerate(row)
-            ]
-            for i, row in enumerate(self.grid)
-        ]
-
-    def neighbors(self, coord: tuple[int, int]) -> list[tuple[int, int]]:
-        i, j = coord
-        trace = self.grid[i][j]
-
-        match trace:
-            case ".":
-                neighbors = []
-                for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-                    new_i = i + di
-                    new_j = j + dj
-                    if (
-                        new_i < 0
-                        or new_i >= self.n_rows
-                        or new_j < 0
-                        or new_j >= self.n_cols
-                    ):
-                        continue
-                    neighbors.append((new_i, new_j))
-            case "#":
-                neighbors = []
-            case "F":
-                neighbors = [(i + 1, j), (i, j + 1)]
-            case "L":
-                neighbors = [(i - 1, j), (i, j + 1)]
-            case "|":
-                neighbors = [(i - 1, j), (i + 1, j)]
-            case "-":
-                neighbors = [(i, j - 1), (i, j + 1)]
-            case "7":
-                neighbors = [(i, j - 1), (i + 1, j)]
-            case "J":
-                neighbors = [(i - 1, j), (i, j - 1)]
-
-        return neighbors
 
     def wave_fill(self) -> None:
         while True:
-            new_empty: list[tuple[int, int]] = []
+            new_empty: list[Point] = []
             for coord in self.empty:
-                valid_neighbors = []
-                for neighbors in self.neighbors(coord):
-                    if coord in self.neighbors(neighbors):
-                        valid_neighbors.append(neighbors)
+                node = self.graph[coord]
+                opt_neighbors = []
+                mand_neighbors = []
+                for neighbor in node.neighbors:
+                    if self.graph[neighbor].trace == ".":
+                        opt_neighbors.append(neighbor)
+                    else:
+                        mand_neighbors.append(neighbor)
 
-                if len(valid_neighbors) == 2:
-                    row, col = coord
-                    trace = DELTA_TRACE_MAP[
-                        frozenset((i - row, j - col) for i, j in valid_neighbors)
-                    ]
-                    self.grid[row][col] = trace
-                    continue
+                if len(mand_neighbors) == 2:
+                    node.neighbors = mand_neighbors
+                    node.update_trace()
+                    for opt_neighbor in opt_neighbors:
+                        self.graph[opt_neighbor].neighbors.remove(coord)
 
-                if len(valid_neighbors) > 2:
-                    valid_neighbors = [
-                        (i, j) for i, j in valid_neighbors if self.grid[i][j] != "."
-                    ]
-
-                    if len(valid_neighbors) == 2:
-                        row, col = coord
-                        trace = DELTA_TRACE_MAP[
-                            frozenset((i - row, j - col) for i, j in valid_neighbors)
-                        ]
-                        self.grid[row][col] = trace
-                        continue
-
-                new_empty.append(coord)
+                elif len(node.neighbors) == 2:
+                    node.update_trace()
+                else:
+                    new_empty.append(coord)
 
             if len(new_empty) == len(self.empty):
                 break
@@ -143,86 +140,58 @@ class Grid:
             self.empty = new_empty
 
     def __str__(self) -> str:
-        return "\n".join("".join(row) for row in self.grid)
+        return "\n".join(
+            "".join(self.graph[(i, j)].trace for j in range(self.n_cols))
+            for i in range(self.n_rows)
+        )
 
-    def to_graph(self) -> dict[tuple[int, int], list[tuple[tuple[int, int], int]]]:
-        graph = {}
-        for coord in self.empty:
-            neighbor_list = []
-            for neighbor in self.neighbors(coord):
-                previous = coord
-                dist = 1
-                while self.grid[neighbor[0]][neighbor[1]] != ".":
-                    neighbor, previous = (
-                        [n for n in self.neighbors(neighbor) if n != previous].pop(),
-                        neighbor,
-                    )
+    def follow_trace(self, coord: Point) -> Point | None:
+        node = self.graph[coord]
+        for next_coord in node.neighbors:
+            if self.graph[next_coord].trace != ".":
+                break
+        else:
+            return None
 
-                    dist += 1
+        next_node = self.graph[next_coord]
+        while next_node.trace != ".":
+            for candidate_coord in next_node.neighbors:
+                if candidate_coord != node.coord:
+                    break
+            else:
+                raise RuntimeError("Something went wrong")
 
-                neighbor_list.append((neighbor, dist))
+            node = next_node
+            next_node = self.graph[candidate_coord]
 
-            graph[coord] = neighbor_list
+        return next_node.coord
 
-        return graph
+    def exclude_smaller_loops(self) -> None:
+        empty = set(self.empty)
+        new_empty = set()
 
-    def bellman_held_karp(self) -> None:
-        graph = self.to_graph()
-        nodes = list(graph.keys())
-        start, rest = nodes[0], nodes[1:]
-        dist_bound = self.n_rows * self.n_cols + 1
-        distance_map = {
-            (frozenset([neighbor]), neighbor): (dist, start)
-            for (neighbor, dist) in graph[start]
-        }
-
-        for s in range(2, len(nodes) - 1):
-            breakpoint()
-            for ordered_subset in combinations(rest, r=s):
-                subset = frozenset(ordered_subset)
-                for k in subset:
-                    min_dist: int = dist_bound
-                    previous: tuple[int, int] = k
-                    for m, dist in graph[k]:
-                        if m not in subset:
-                            continue
-
-                        key = (subset.difference([k]), m)
-                        if key not in distance_map:
-                            continue
-
-                        candidate_dist, _ = distance_map[key]
-
-                        if candidate_dist < min_dist:
-                            min_dist = candidate_dist + dist
-                            previous = m
-
-                    distance_map[(subset, k)] = (min_dist, previous)
-
-        subset = frozenset(rest)
-        previous: tuple[int, int] = start
-        min_dist: int = dist_bound
-        for k, dist in graph[start]:
-            key = (subset, k)
-            if key not in distance_map:
+        while empty:
+            coord = empty.pop()
+            new_empty.add(coord)
+            node = self.graph[coord]
+            end_coord = self.follow_trace(coord)
+            if end_coord is None:
+                new_empty.add(coord)
                 continue
 
-            candidate_distance, _ = distance_map[key]
-            if candidate_distance < min_dist:
-                min_dist = candidate_distance + dist
-                previous = k
+            if end_coord in node.neighbors:
+                node.neighbors.remove(end_coord)
+                end_node = self.graph[end_coord]
+                end_node.neighbors.remove(coord)
+                empty.discard(end_coord)
+                new_empty.add(end_coord)
 
-        path = []
-        while previous != start:
-            path.append(previous)
-            _, previous = distance_map[(subset, previous)]
+        self.empty = list(new_empty)
 
-        for left, mid, right in zip(
-            path, path[1:] + path[:1], path[2:] + path[:2], strict=True
-        ):
-            row, col = mid
-            delta = frozenset([(i - row, j - col) for i, j in [left, right]])
-            self.grid[row][col] = DELTA_TRACE_MAP[delta]
+    def wave_fill_with_loop_constraint(self) -> None:
+        while self.empty:
+            self.wave_fill()
+            self.exclude_smaller_loops()
 
 
 @solution1(9)
@@ -235,8 +204,5 @@ def task1(content: str) -> str:
 @solution2(9)
 def task2(content: str) -> str:
     grid = Grid(content)
-    grid.wave_fill()
-    grid.bellman_held_karp()
-    print(grid)
-    # print(grid.print_time_grid())
+    grid.wave_fill_with_loop_constraint()
     return str(grid.print_time())
