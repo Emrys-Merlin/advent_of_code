@@ -8,7 +8,7 @@ from itertools import combinations
 from typing import NamedTuple, Protocol
 
 from aoc_lib.geometry.point import Point2D as Point
-from aoc_lib.python.linear_algebra import solve
+from aoc_lib.linear_algebra import solve
 from aoc_lib.registry import solution1, solution2
 
 Graph = Mapping[str, "Node"]
