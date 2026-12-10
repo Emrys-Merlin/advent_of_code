@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import NamedTuple, Protocol
 
-import numpy as np
 from aoc_lib.geometry.point import Point2D as Point
+from aoc_lib.python.linear_algebra import solve
 from aoc_lib.registry import solution1, solution2
-from scipy.optimize import linprog
 
 Graph = Mapping[str, "Node"]
 ABSOLUTE = re.compile(r"(\w+) is at ([+-]?\d+),([+-]?\d+)")
@@ -194,62 +193,58 @@ def optimize(
 ) -> Point:
     node_map = {node: i for i, node in enumerate(nodes)}
     n = len(nodes)
+    aa = []
+    b = []
 
-    c = np.zeros(2 * n)
-    target_idx = node_map[target]
-    c[2 * target_idx : 2 * target_idx + 2] = 1
-
-    aa_list = []
-    b_list = []
     for op in ops:
-        rows = np.zeros((2, 2 * n))
+        rows = [[float(0)] * 2 * n, [float(0)] * 2 * n]
         if isinstance(op, Offset):
             child_idx = node_map[op.child]
-            rows[0, 2 * child_idx] = 1
-            rows[1, 2 * child_idx + 1] = 1
+
+            rows[0][2 * child_idx] = float(1)
+            rows[1][2 * child_idx + 1] = float(1)
             parent_idx = node_map[op.parent]
-            rows[0, 2 * parent_idx] = -1
-            rows[1, 2 * parent_idx + 1] = -1
-            local_b = np.array(op.delta)
+            rows[0][2 * parent_idx] = float(-1)
+            rows[1][2 * parent_idx + 1] = float(-1)
+            local_b = [float(d) for d in op.delta]
         elif isinstance(op, Between):
             child_idx = node_map[op.child]
-            rows[0, 2 * child_idx] = -2
-            rows[1, 2 * child_idx + 1] = -2
+            rows[0][2 * child_idx] = float(-2)
+            rows[1][2 * child_idx + 1] = float(-2)
             parent_idx = node_map[op.parent1]
-            rows[0, 2 * parent_idx] = 1
-            rows[1, 2 * parent_idx + 1] = 1
+            rows[0][2 * parent_idx] = float(1)
+            rows[1][2 * parent_idx + 1] = float(1)
             parent_idx = node_map[op.parent2]
-            rows[0, 2 * parent_idx] = 1
-            rows[1, 2 * parent_idx + 1] = 1
-            local_b = np.zeros(2)
+            rows[0][2 * parent_idx] = float(1)
+            rows[1][2 * parent_idx + 1] = float(1)
+            local_b = [float(0), float(0)]
         else:
             raise TypeError("Blubb.")
 
-        aa_list.append(rows)
-        b_list.append(local_b)
+        aa.extend(rows)
+        b.extend(local_b)
 
     for node, point in nodes.items():
         if point is None:
             continue
 
-        rows = np.zeros((2, 2 * n))
+        rows = [[float(0)] * 2 * n, [float(0)] * 2 * n]
+
         idx = node_map[node]
-        rows[0, 2 * idx] = 1
-        rows[1, 2 * idx + 1] = 1
-        local_b = np.array(point)
-        aa_list.append(rows)
-        b_list.append(local_b)
+        rows[0][2 * idx] = float(1)
+        rows[1][2 * idx + 1] = float(1)
+        local_b = [float(p) for p in point]
+        aa.extend(rows)
+        b.extend(local_b)
 
-    aa = np.concat(aa_list)
-    b = np.concat(b_list)
+    res = solve(aa, b, with_basis=False)
 
-    res = linprog(c, A_eq=aa, b_eq=b)
-
-    if not res.success:
+    if not res.feasible:
         raise RuntimeError(":-(")
 
-    row = int(res.x[2 * target_idx])
-    col = int(res.x[2 * target_idx + 1])
+    target_idx = node_map[target]
+    row = int(res.particular[2 * target_idx])
+    col = int(res.particular[2 * target_idx + 1])
 
     return Point(row, col)
 
