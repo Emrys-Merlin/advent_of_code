@@ -2,24 +2,24 @@ version: 7
 platforms:
 - name: linux-64
   virtual-packages:
-  - __unix=0
+  - __unix=0=0
   - __linux=4.18
   - __glibc=2.28
   - __archspec=0=x86_64
 - name: linux-aarch64
   virtual-packages:
-  - __unix=0
+  - __unix=0=0
   - __linux=4.18
   - __glibc=2.28
   - __archspec=0=aarch64
 - name: osx-64
   virtual-packages:
-  - __unix=0
+  - __unix=0=0
   - __osx=13.0
   - __archspec=0=x86_64
 - name: osx-arm64
   virtual-packages:
-  - __unix=0
+  - __unix=0=0
   - __osx=13.0
   - __archspec=0=m1
 - name: win-64
@@ -185,6 +185,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/linux-64/python-3.15.2-h6e52b48_100_cp315.conda
       - conda: https://prefix.dev/conda-forge/linux-64/ruff-0.17.4-hf19af3b_0.conda
       - conda: https://prefix.dev/conda-forge/linux-64/rust-1.99.1-h5387ef0_0.conda
+      - conda: https://prefix.dev/conda-forge/linux-64/rust-analyzer-2026.08.24-hf19af3b_0.conda
       - conda: https://prefix.dev/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda
       - conda: https://prefix.dev/conda-forge/linux-64/ty-1.1.0-h39d0f39_0.conda
       - conda: https://prefix.dev/conda-forge/linux-64/uv-0.13.7-h535ca38_0.conda
@@ -234,6 +235,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/linux-aarch64/python-3.15.2-h0c7c799_100_cp315.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/ruff-0.17.4-h328a733_0.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/rust-1.99.1-h9371fc6_0.conda
+      - conda: https://prefix.dev/conda-forge/linux-aarch64/rust-analyzer-2026.08.24-h328a733_0.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/tk-8.6.13-noxft_hf03c496_4.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/ty-1.1.0-h4cb7313_0.conda
       - conda: https://prefix.dev/conda-forge/linux-aarch64/uv-0.13.7-h779c035_0.conda
@@ -291,6 +293,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/osx-64/python-3.15.2-h0abcc05_100_cp315.conda
       - conda: https://prefix.dev/conda-forge/osx-64/ruff-0.17.4-h3047c83_0.conda
       - conda: https://prefix.dev/conda-forge/osx-64/rust-1.99.1-hef57cd2_0.conda
+      - conda: https://prefix.dev/conda-forge/osx-64/rust-analyzer-2026.08.24-he704061_0.conda
       - conda: https://prefix.dev/conda-forge/osx-64/tk-8.6.13-ha6c374e_4.conda
       - conda: https://prefix.dev/conda-forge/osx-64/ty-1.1.0-h74b778f_0.conda
       - conda: https://prefix.dev/conda-forge/osx-64/uv-0.13.7-h95437ea_0.conda
@@ -328,6 +331,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/osx-arm64/python-3.15.2-h2e4dbab_100_cp315.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/ruff-0.17.4-ha19a7bb_0.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/rust-1.99.1-h2d846b0_0.conda
+      - conda: https://prefix.dev/conda-forge/osx-arm64/rust-analyzer-2026.08.24-hc2d82ec_0.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/ty-1.1.0-heb080a2_0.conda
       - conda: https://prefix.dev/conda-forge/osx-arm64/uv-0.13.7-hbb8eed7_0.conda
@@ -361,6 +365,7 @@ environments:
       - conda: https://prefix.dev/conda-forge/win-64/python-3.15.2-h53f6dd8_100_cp315.conda
       - conda: https://prefix.dev/conda-forge/win-64/ruff-0.17.4-h18a1a76_0.conda
       - conda: https://prefix.dev/conda-forge/win-64/rust-1.99.1-h394c39e_0.conda
+      - conda: https://prefix.dev/conda-forge/win-64/rust-analyzer-2026.08.24-h18a1a76_0.conda
       - conda: https://prefix.dev/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda
       - conda: https://prefix.dev/conda-forge/win-64/ty-1.1.0-h9aa7881_0.conda
       - conda: https://prefix.dev/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda
@@ -735,6 +740,18 @@ packages:
     - __glibc >=2.17
   size: 202771528
   timestamp: 1792910312793
+- conda: https://prefix.dev/conda-forge/linux-64/rust-analyzer-2026.08.24-hf19af3b_0.conda
+  sha256: 8cefe38d0517b605d8d3c256a8f720089a1720821ba87fef6404fc6516ffd5cb
+  md5: bd18c06457968c143a71685da741c1f6
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  - libgcc >=15
+  constrains:
+  - __glibc >=2.17
+  license: MIT OR Apache-2.0
+  run_exports: {}
+  size: 11493643
+  timestamp: 1787918233480
 - conda: https://prefix.dev/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda
   build_number: 104
   sha256: a1a241d172c1ccab067ba245206dd048bc3c2d1b84504b53c9468e99adfc16a1
@@ -1130,6 +1147,17 @@ packages:
     - __glibc >=2.17
   size: 159554187
   timestamp: 1792910321959
+- conda: https://prefix.dev/conda-forge/linux-aarch64/rust-analyzer-2026.08.24-h328a733_0.conda
+  sha256: 3804346eee909f582199384e6f9361a5bb39632c0d6351f9774f23d593bccdcf
+  md5: 92407c0e13b380177d2b7b48e5e746cf
+  depends:
+  - libgcc >=15
+  constrains:
+  - __glibc >=2.17
+  license: MIT OR Apache-2.0
+  run_exports: {}
+  size: 10944198
+  timestamp: 1787918220283
 - conda: https://prefix.dev/conda-forge/linux-aarch64/tk-8.6.13-noxft_hf03c496_4.conda
   build_number: 104
   sha256: a1aa0d0f0b3d539644ff992e6dd0facf950c79df58fc37590ce5be84ff5e3f22
@@ -1745,6 +1773,17 @@ packages:
     - __osx >=11.0
   size: 136611967
   timestamp: 1792910383422
+- conda: https://prefix.dev/conda-forge/osx-64/rust-analyzer-2026.08.24-he704061_0.conda
+  sha256: b2cdca3c4a40f26404bd68b1fb8bf817e3c488a1461d1ffadb3eebd278fe0dab
+  md5: 0605d10829c50b964448b8d03d77bf2c
+  depends:
+  - __osx >=11.0
+  constrains:
+  - __osx >=11.0
+  license: MIT OR Apache-2.0
+  run_exports: {}
+  size: 11341669
+  timestamp: 1787918466437
 - conda: https://prefix.dev/conda-forge/osx-64/tk-8.6.13-ha6c374e_4.conda
   sha256: 74e5fabcaf6ca0db052c645646ea04ded98a5eb7540483217f8101a819eb3107
   md5: 71c9f1f0267f2639523e898c6b50a4dc
@@ -2021,6 +2060,17 @@ packages:
   run_exports: {}
   size: 123180290
   timestamp: 1792910326358
+- conda: https://prefix.dev/conda-forge/osx-arm64/rust-analyzer-2026.08.24-hc2d82ec_0.conda
+  sha256: 06f2f497b027530701271dc0623ec2efa3859d40eb106b7aea595904d0f1235c
+  md5: f170c4381161baf4361f2968745e9d00
+  depends:
+  - __osx >=11.0
+  constrains:
+  - __osx >=11.0
+  license: MIT OR Apache-2.0
+  run_exports: {}
+  size: 10514591
+  timestamp: 1787918436461
 - conda: https://prefix.dev/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
   sha256: 857d89087ae7f2c328cf256728affcb7343031a148b4af847334d248a9cf564c
   md5: 90a01bf394d1c594e0eb9258f967d828
@@ -2249,6 +2299,17 @@ packages:
   run_exports: {}
   size: 230098195
   timestamp: 1792910304119
+- conda: https://prefix.dev/conda-forge/win-64/rust-analyzer-2026.08.24-h18a1a76_0.conda
+  sha256: fa73067991ef2a2bff0fcc4be4f5b3b36c43292f7874f6b0520cafff2431d58c
+  md5: 15e60c09bb21466ea73c93c090c34e31
+  depends:
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35208
+  - ucrt >=10.0.20348.0
+  license: MIT OR Apache-2.0
+  run_exports: {}
+  size: 12452196
+  timestamp: 1787918224694
 - conda: https://prefix.dev/conda-forge/win-64/tk-8.6.13-h967ab96_4.conda
   sha256: f19618a3a82cc483dacf1c70a30367ee7b0c7e71b90f1f80e14feff44fbd3688
   md5: dd9eb33c99d352b6356f86964d6040f7

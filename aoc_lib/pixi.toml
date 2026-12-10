@@ -29,6 +29,7 @@ ty = "*"
 ruff = "*"
 pytest-benchmark = "*"
 rust-src = ">=1.94.0"
+rust-analyzer = "*"
 
 [feature.dev.tasks]
 develop    = "maturin develop --uv"

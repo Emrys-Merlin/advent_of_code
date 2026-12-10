@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from fractions import Fraction
-from typing import NamedTuple
+
+from aoc_lib.interface.linear_algebra import SolutionReport
 
 
 def gauss_elimination[T: (Fraction, float)](
@@ -33,12 +34,6 @@ def gauss_elimination[T: (Fraction, float)](
 
         row_idx += 1
         col_idx += 1
-
-
-class SolutionReport[T: (Fraction, float)](NamedTuple):
-    feasible: bool
-    particular: list[T]
-    basis: list[list[T]]
 
 
 def solve[T: (Fraction, float)](
