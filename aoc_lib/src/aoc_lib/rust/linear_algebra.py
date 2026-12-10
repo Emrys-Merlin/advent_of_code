@@ -9,6 +9,6 @@ def solve(
     b: Sequence[float],
     with_basis: bool,
     tol: float = 1e-9,
-) -> SolutionReport:
+) -> SolutionReport[float]:
     feasible, particular, basis = _solve(aa, b, with_basis, tol)
     return SolutionReport(feasible, particular, basis)
