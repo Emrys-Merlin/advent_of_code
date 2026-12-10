@@ -113,8 +113,10 @@ def a_star(
     start: State,
     end: State,
 ) -> int:
-    heap = [(dist_goal_heuristic(start, end), 0, start)]
     visited = {start}
+    dist_map = compute_dist_map(grid, end)
+    # (heuristic, dist, state)
+    heap = [(dist_map[start[0]], 0, start)]
 
     while heap:
         _, dist, state = heappop(heap)
@@ -129,20 +131,32 @@ def a_star(
                 continue
 
             visited.add(new_state)
-            estimate = dist + 1 + dist_goal_heuristic(new_state, end)
+            estimate = dist + 1 + max(dist_map[node] for node in new_state)
             heappush(heap, (estimate, dist + 1, new_state))
 
     raise RuntimeError("Not reached.")
 
 
-def robots_on_path(state: State, path_points: list[set[Point]]) -> int:
-    return sum(point in path for point, path in zip(state, path_points, strict=True))
+def compute_dist_map(
+    grid: Grid,
+    end: State,
+) -> dict[Point, int]:
+    frontier: list[tuple[int, Point]] = [(0, node) for node in end]
+    dist_map = {node: 0 for node in end}
 
+    while frontier:
+        new_frontier: list[tuple[int, Point]] = []
+        for dist, node in frontier:
+            for neighbor in get_neighbors(node, grid):
+                if neighbor in dist_map:
+                    continue
 
-def dist_goal_heuristic(node: State, end: State) -> int:
-    return max(
-        abs(i - k) + abs(j - l) for (i, j), (k, l) in zip(node, end, strict=True)
-    )
+                dist_map[neighbor] = dist + 1
+                new_frontier.append((dist + 1, neighbor))
+
+        frontier = new_frontier
+
+    return dist_map
 
 
 @solution1(10)
